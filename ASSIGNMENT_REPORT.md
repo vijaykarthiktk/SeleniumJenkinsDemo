@@ -1,79 +1,16 @@
-# Practical Report — Automate a Login Page Using Selenium WebDriver, Java, Git and Jenkins
+# Selenium login test with Jenkins
 
-**Website under test:** https://www.saucedemo.com/
-**Credentials:** `standard_user` / `secret_sauce`
-**Expected result:** Successful login and the **Products** page is displayed.
+*Practical record · macOS · 28 November 2026*
 
----
+The task was to automate the login check for https://www.saucedemo.com/ with Selenium and Java, store the project on GitHub, and have Jenkins pull the code and run the test. The credentials used were `standard_user` / `secret_sauce`; the check passes when the Products page is displayed after login.
 
-## 1. Aim
+## Environment
 
-Create a Selenium Java automation project with Maven, upload it to GitHub using Git,
-and configure Jenkins on macOS to fetch the code from GitHub and run the login test
-automatically.
+Installed with Homebrew on this Mac (Apple Silicon, prefix `/opt/homebrew`): openjdk@21, Maven 3.10.2, Git 2.56, Google Chrome 144 and Jenkins LTS 2.580.3. IntelliJ IDEA 2026.3 was used to write the code.
 
-## 2. Software used
+## Project
 
-| Software | Purpose |
-|---|---|
-| IntelliJ IDEA | Write Java Selenium code |
-| JDK 21 | Compile and execute Java (Jenkins service) |
-| Maven 3.10.2 | Manage dependencies and run tests |
-| Google Chrome 144 | Headless browser automation |
-| Git 2.56 / GitHub | Version control and source storage |
-| Jenkins LTS 2.580.3 | Automate test execution |
-| JUnit 5 + Selenium 4.27 | Test framework and browser driver |
-
-Homebrew prefix on this Mac (Apple Silicon): `/opt/homebrew`.
-
-## 3. Project structure
-
-```
-SeleniumJenkinsDemo
-├── .gitignore
-├── Jenkinsfile
-├── pom.xml
-└── src
-    └── test
-        └── java
-            └── LoginTest.java
-```
-
-## 4. Step 1 — Install the required software (macOS Terminal)
-
-```bash
-brew install openjdk@21
-brew install maven
-brew install git
-brew install --cask google-chrome
-brew install jenkins-lts
-```
-
-Verify:
-
-```bash
-java -version
-mvn -version
-git --version
-```
-
-## 5. Step 2 — Create the Maven project
-
-In IntelliJ IDEA: **New Project → Maven → JDK 21**
-
-| Field | Value |
-|---|---|
-| Name | `SeleniumJenkinsDemo` |
-| GroupId | `com.testing` |
-| ArtifactId | `SeleniumJenkinsDemo` |
-| Language | Java |
-| Build system | Maven |
-
-The same layout was created on disk at `~/IdeaProjects/SeleniumJenkinsDemo`.
-
-## 6. Step 3 — Add Selenium and JUnit dependencies (`pom.xml`)
-
-Key dependencies:
+A Maven project was created in IntelliJ with name `SeleniumJenkinsDemo`, groupId `com.testing` and JDK 21. The `pom.xml` adds Selenium 4.27.0, JUnit Jupiter 5.11.4 (test scope) and Surefire 3.5.2:
 
 ```xml
 <dependency>
@@ -81,6 +18,7 @@ Key dependencies:
     <artifactId>selenium-java</artifactId>
     <version>4.27.0</version>
 </dependency>
+
 <dependency>
     <groupId>org.junit.jupiter</groupId>
     <artifactId>junit-jupiter</artifactId>
@@ -89,121 +27,156 @@ Key dependencies:
 </dependency>
 ```
 
-Build plugin: `maven-surefire-plugin` 3.5.2.
-Compiler source/target: Java 21; encoding UTF-8.
-After editing `pom.xml`, click the **Maven reload** icon in IntelliJ.
+## Test code
 
-## 7. Step 4 — Write the Selenium test (`LoginTest.java`)
+One test class, `src/test/java/LoginTest.java`:
 
-The test:
+```java
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import java.time.Duration;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-1. Opens Chrome in headless mode (`--headless=new`, window size 1366x768).
-2. Opens `https://www.saucedemo.com/`.
-3. Enters `standard_user` and `secret_sauce`.
-4. Clicks the login button.
-5. Waits for the Products page and asserts its title equals `"Products"`.
-6. Closes the browser in `@AfterEach`.
+public class LoginTest {
 
-> **Practical fix:** an explicit `WebDriverWait` (10 seconds) is used before reading
-> the `.title` element. Without it the test can run before the new page renders and
-> fails with `NoSuchElementException` — a common race condition in browser tests.
+    WebDriver driver;
 
-## 8. Step 5 — Run the test locally (before Jenkins)
+    @BeforeEach
+    public void setup() {
+        ChromeOptions options = new ChromeOptions();
+        options.addArguments("--headless=new");
+        options.addArguments("--window-size=1366,768");
+        driver = new ChromeDriver(options);
+    }
 
-```bash
-cd ~/IdeaProjects/SeleniumJenkinsDemo
-mvn clean test
+    @Test
+    public void testLogin() {
+        driver.get("https://www.saucedemo.com/");
+        driver.findElement(By.id("user-name")).sendKeys("standard_user");
+        driver.findElement(By.id("password")).sendKeys("secret_sauce");
+        driver.findElement(By.id("login-button")).click();
+
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        String actualTitle = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(By.className("title"))
+        ).getText();
+
+        assertEquals("Products", actualTitle);
+        System.out.println("Login Test Passed!");
+    }
+
+    @AfterEach
+    public void tearDown() {
+        if (driver != null) {
+            driver.quit();
+        }
+    }
+}
 ```
 
-Result:
+The explicit wait matters here: the Products element is created after the page changes, so reading it immediately after the click can fail with `NoSuchElementException`.
+
+## Local run
 
 ```
+$ cd ~/IdeaProjects/SeleniumJenkinsDemo
+$ mvn clean test
+
 Login Test Passed!
 Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
-## 9. Step 6 — Upload the project to GitHub
-
-```bash
-cd ~/IdeaProjects/SeleniumJenkinsDemo
-git init -b main
-git add .
-git commit -m "Add Selenium login automation test"
-gh repo create SeleniumJenkinsDemo --public \
-  --description "Selenium WebDriver login automation tested with Jenkins CI on macOS"
-git remote add origin https://github.com/vijaykarthiktk/SeleniumJenkinsDemo.git
-git push -u origin main
-```
-
-Repository: **https://github.com/vijaykarthiktk/SeleniumJenkinsDemo**
-
-`.gitignore` excludes `target/`, `.idea/`, `*.iml` and `.DS_Store`.
-
-## 10. Step 7 — Configure Jenkins on macOS
-
-1. Install suggested plugins / required plugins: **Git**, **Pipeline**, **JUnit**.
-2. **New Item → `Selenium-GitHub-Test` → Pipeline → OK**.
-3. Pipeline definition: **Pipeline script from SCM**
-   - SCM: **Git**
-   - Repository URL: `https://github.com/vijaykarthiktk/SeleniumJenkinsDemo.git`
-   - Branch Specifier: `*/main`
-   - Script Path: `Jenkinsfile`
-4. `Jenkinsfile` in the repository root contains three stages:
-   - **Checkout GitHub Code** — `checkout scm`
-   - **Check Java and Maven** — exports `JAVA_HOME` from Homebrew openjdk@21 and prints versions
-   - **Execute Selenium Tests** — `mvn clean test`
-   - `post { always { junit ... } }` publishes the JUnit report from `target/surefire-reports/*.xml`
-5. Commit and push the pipeline file:
-
-```bash
-git add .
-git commit -m "Add Jenkins pipeline"
-git push
-```
-
-*Note on this Mac:* the service was started with `-Djenkins.install.runSetupWizard=false`
-so the job could be created from the Jenkins CLI/API, and the Jenkins URL was set to
-`http://localhost:8080/`.
-
-## 11. Step 8 — Execute the Jenkins job
-
-Open **http://localhost:8080 → Selenium-GitHub-Test → Build Now**, then check
-**Console Output**.
-
-Result (Jenkins build #1):
+## GitHub
 
 ```
-Checkout GitHub Code  - SUCCESS
-Check Java and Maven  - SUCCESS  (OpenJDK 21.0.13.1, Maven 3.10.2)
+$ git init -b main
+$ git add .
+$ git commit -m "Add Selenium login automation test"
+$ gh repo create SeleniumJenkinsDemo --public
+$ git remote add origin https://github.com/vijaykarthiktk/SeleniumJenkinsDemo.git
+$ git push -u origin main
+```
+
+Repository: https://github.com/vijaykarthiktk/SeleniumJenkinsDemo. The `.gitignore` excludes `target/`, `.idea/`, `*.iml` and `.DS_Store`.
+
+## Jenkins
+
+Jenkins was started with `-Djenkins.install.runSetupWizard=false` and the Git, Pipeline and JUnit plugins were installed. A Pipeline item named `Selenium-GitHub-Test` was created with *Pipeline script from SCM*: SCM Git, repository URL `https://github.com/vijaykarthiktk/SeleniumJenkinsDemo.git`, branch `*/main`, script path `Jenkinsfile`.
+
+The `Jenkinsfile` in the repository root:
+
+```groovy
+pipeline {
+    agent any
+    stages {
+        stage('Checkout GitHub Code') {
+            steps {
+                checkout scm
+                echo 'Source code downloaded from GitHub'
+            }
+        }
+        stage('Check Java and Maven') {
+            steps {
+                sh '''
+                    if [ -x /opt/homebrew/bin/brew ]; then
+                        BREW=/opt/homebrew/bin/brew
+                    elif [ -x /usr/local/bin/brew ]; then
+                        BREW=/usr/local/bin/brew
+                    else
+                        echo "Homebrew not found"
+                        exit 1
+                    fi
+                    BREW_PREFIX=$($BREW --prefix)
+                    export JAVA_HOME="$BREW_PREFIX/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home"
+                    export PATH="$JAVA_HOME/bin:$BREW_PREFIX/bin:$PATH"
+                    java -version
+                    mvn -version
+                '''
+            }
+        }
+        stage('Execute Selenium Tests') {
+            steps {
+                sh '''
+                    BREW_PREFIX=$(/opt/homebrew/bin/brew --prefix 2>/dev/null || /usr/local/bin/brew --prefix)
+                    export JAVA_HOME="$BREW_PREFIX/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home"
+                    export PATH="$JAVA_HOME/bin:$BREW_PREFIX/bin:$PATH"
+                    mvn clean test
+                '''
+            }
+        }
+    }
+    post {
+        always {
+            junit allowEmptyResults: true,
+                  testResults: 'target/surefire-reports/*.xml'
+        }
+    }
+}
+```
+
+## Build result
+
+Build #1, from Console Output at http://localhost:8080:
+
+```
+Checkout GitHub Code   - SUCCESS
+Check Java and Maven   - SUCCESS   (OpenJDK 21.0.13.1, Maven 3.10.2)
 Execute Selenium Tests - SUCCESS
+
 Login Test Passed!
 Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 Finished: SUCCESS
+
+JUnit report: 1 passed, 0 failed, 0 skipped
 ```
-Jenkins JUnit report: **1 passed, 0 failed, 0 skipped**.
 
-## 12. Step 9 — What happened
-
-| Tool | Work performed |
-|---|---|
-| IntelliJ IDEA | Created the Selenium Java code |
-| Selenium | Automated the browser login |
-| Maven | Managed dependencies and executed tests |
-| Git | Tracked project changes |
-| GitHub | Stored the project source code |
-| Jenkins | Downloaded the code and executed the tests |
-| JUnit | Displayed the test execution results |
-
-**Learning outcome:** Jenkins fetches the latest committed code from GitHub and runs
-the Selenium test automatically, without opening IntelliJ or running the test manually.
-
-## 13. Evaluation mapping (4 marks)
-
-| Activity | Marks | Status |
-|---|---|---|
-| Create Selenium Maven project and login test | 1 | Done |
-| Upload project to GitHub using Git | 1 | Done |
-| Configure Jenkins with GitHub repository | 1 | Done |
-| Execute test and display Jenkins result | 1 | Done |
+Jenkins now fetches the committed code from GitHub and runs the login test without opening IntelliJ.
