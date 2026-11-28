@@ -83,6 +83,8 @@ public class LoginTest {
 
 The explicit wait matters here: the Products element is created after the page changes, so reading it immediately after the click can fail with `NoSuchElementException`.
 
+![Products page after a successful login](screenshots/products-page.png)
+
 ## Local run
 
 ```
@@ -107,9 +109,13 @@ $ git push -u origin main
 
 Repository: https://github.com/vijaykarthiktk/SeleniumJenkinsDemo. The `.gitignore` excludes `target/`, `.idea/`, `*.iml` and `.DS_Store`.
 
+![The project on GitHub](screenshots/github-repo.png)
+
 ## Jenkins
 
 Jenkins was started with `-Djenkins.install.runSetupWizard=false` and the Git, Pipeline and JUnit plugins were installed. A Pipeline item named `Selenium-GitHub-Test` was created with *Pipeline script from SCM*: SCM Git, repository URL `https://github.com/vijaykarthiktk/SeleniumJenkinsDemo.git`, branch `*/main`, script path `Jenkinsfile`.
+
+![Jenkins pipeline job with its successful builds](screenshots/jenkins-job.png)
 
 The `Jenkinsfile` in the repository root:
 
@@ -164,7 +170,7 @@ pipeline {
 
 ## Build result
 
-Build #1, from Console Output at http://localhost:8080:
+Build #2, from Console Output at http://localhost:8080:
 
 ```
 Checkout GitHub Code   - SUCCESS
@@ -178,5 +184,9 @@ Finished: SUCCESS
 
 JUnit report: 1 passed, 0 failed, 0 skipped
 ```
+
+![Console output of build #2: test passed, build finished with SUCCESS](screenshots/jenkins-console-result.png)
+
+![JUnit report in Jenkins: 1 test, 0 failures, 0 skipped](screenshots/jenkins-test-report.png)
 
 Jenkins now fetches the committed code from GitHub and runs the login test without opening IntelliJ.

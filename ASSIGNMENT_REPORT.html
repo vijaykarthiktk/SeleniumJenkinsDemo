@@ -50,6 +50,19 @@
     word-wrap: break-word;
   }
   h1, h2 { page-break-inside: avoid; }
+  figure { margin: 8pt 0 10pt 0; page-break-inside: avoid; }
+  img {
+    display: block;
+    width: 100%;
+    max-width: 165mm;
+    border: 1px solid #ccc;
+  }
+  figcaption {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 8.5pt;
+    color: #555;
+    margin-top: 3pt;
+  }
 </style>
 </head>
 <body>
@@ -139,6 +152,11 @@ public class LoginTest {
 <p>The explicit wait matters here: the Products element is created after the page changes,
 so reading it immediately after the click can fail with <code>NoSuchElementException</code>.</p>
 
+<figure>
+  <img src="screenshots/products-page.png">
+  <figcaption>Products page after a successful login.</figcaption>
+</figure>
+
 <h2>Local run</h2>
 <pre>$ cd ~/IdeaProjects/SeleniumJenkinsDemo
 $ mvn clean test
@@ -158,12 +176,22 @@ $ git push -u origin main</pre>
 The <code>.gitignore</code> excludes <code>target/</code>, <code>.idea/</code>,
 <code>*.iml</code> and <code>.DS_Store</code>.</p>
 
+<figure>
+  <img src="screenshots/github-repo.png">
+  <figcaption>The project on GitHub.</figcaption>
+</figure>
+
 <h2>Jenkins</h2>
 <p>Jenkins was started with <code>-Djenkins.install.runSetupWizard=false</code> and the
 Git, Pipeline and JUnit plugins were installed. A Pipeline item named
 <code>Selenium-GitHub-Test</code> was created with <em>Pipeline script from SCM</em>:
 SCM Git, repository URL <code>https://github.com/vijaykarthiktk/SeleniumJenkinsDemo.git</code>,
 branch <code>*/main</code>, script path <code>Jenkinsfile</code>.</p>
+
+<figure>
+  <img src="screenshots/jenkins-job.png">
+  <figcaption>Jenkins pipeline job with its successful builds.</figcaption>
+</figure>
 
 <p>The <code>Jenkinsfile</code> in the repository root:</p>
 
@@ -215,7 +243,7 @@ branch <code>*/main</code>, script path <code>Jenkinsfile</code>.</p>
 }</pre>
 
 <h2>Build result</h2>
-<p>Build #1, from Console Output at <code>http://localhost:8080</code>:</p>
+<p>Build #2, from Console Output at <code>http://localhost:8080</code>:</p>
 
 <pre>Checkout GitHub Code   - SUCCESS
 Check Java and Maven   - SUCCESS   (OpenJDK 21.0.13.1, Maven 3.10.2)
@@ -227,6 +255,16 @@ BUILD SUCCESS
 Finished: SUCCESS
 
 JUnit report: 1 passed, 0 failed, 0 skipped</pre>
+
+<figure>
+  <img src="screenshots/jenkins-console-result.png">
+  <figcaption>Console output of build #2: test passed, build finished with SUCCESS.</figcaption>
+</figure>
+
+<figure>
+  <img src="screenshots/jenkins-test-report.png">
+  <figcaption>JUnit report in Jenkins: 1 test, 0 failures, 0 skipped.</figcaption>
+</figure>
 
 <p>Jenkins now fetches the committed code from GitHub and runs the login test without
 opening IntelliJ.</p>
