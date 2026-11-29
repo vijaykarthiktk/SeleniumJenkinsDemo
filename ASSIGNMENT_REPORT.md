@@ -1,5 +1,6 @@
 # Selenium login test with Jenkins
 
+*Vijaykarthik T K · Roll 150096724008*  
 *Practical record · macOS · 28 November 2026*
 
 The task was to automate the login check for https://www.saucedemo.com/ with Selenium and Java, store the project on GitHub, and have Jenkins pull the code and run the test. The credentials used were `standard_user` / `secret_sauce`; the check passes when the Products page is displayed after login.
